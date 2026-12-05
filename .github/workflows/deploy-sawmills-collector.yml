@@ -27,6 +27,11 @@ jobs:
     secrets: inherit
 
   build-and-deploy:
+    permissions:
+      id-token: write
+      contents: write
+      packages: write
+      attestations: write
     if: github.event.pull_request.merged == true
     needs: [version-and-tag]
     runs-on: ubuntu-latest
@@ -46,3 +51,7 @@ jobs:
           aws_role: ${{ vars.AWS_ROLE }}
           ecr_account_id: ${{ vars.ECR_ACCOUNT_ID }}
           tag: ${{ needs.version-and-tag.outputs.tag }}
+      - name: Attest the published collector chart
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: ${{ runner.temp }}/charts/sawmills-collector-chart-${{ needs.version-and-tag.outputs.new_version }}.tgz
