@@ -445,14 +445,14 @@ keda:
       name: ""
       behavior:
         scaleDown:
-          stabilizationWindowSeconds: 300
+          stabilizationWindowSeconds: 600
           selectPolicy: Min
           policies:
             - type: Percent
               value: 10
               periodSeconds: 60
             - type: Pods
-              value: 5
+              value: 2
               periodSeconds: 60
         scaleUp:
           stabilizationWindowSeconds: 0
