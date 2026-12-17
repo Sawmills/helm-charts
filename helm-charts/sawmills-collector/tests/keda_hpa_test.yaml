@@ -64,7 +64,7 @@ tests:
           value: 60
       - equal:
           path: spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.stabilizationWindowSeconds
-          value: 300
+          value: 600
       - equal:
           path: spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.selectPolicy
           value: Min
@@ -82,7 +82,7 @@ tests:
           value: Pods
       - equal:
           path: spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[1].value
-          value: 5
+          value: 2
       - equal:
           path: spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[1].periodSeconds
           value: 60
