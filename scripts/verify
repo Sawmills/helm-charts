@@ -41,8 +41,8 @@ ci_contract() {
 
 	if [[ -f ${SKILL} ]]; then
 		keys=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
-			NR > 1 { sub(/:.*/, ""); printf "%s ", $0 }' "${SKILL}")
-		[[ ${keys} == "name description " ]] ||
+			NR > 1 { sub(/:.*/, ""); print }' "${SKILL}" | sort | tr '\n' ' ')
+		[[ ${keys} == "description name " ]] ||
 			fail "${SKILL} frontmatter must be exactly name, description; got: ${keys:-none}"
 	else
 		fail "${SKILL} is missing"
