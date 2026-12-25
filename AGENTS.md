@@ -2,6 +2,8 @@
 
 Helm charts that run the Sawmills Collector and Remote Operator. Use the domain terms in `GLOSSARY.md`; for cross-service architecture, read the `sawmills-platform` skill.
 
+Before changing what a chart promises, how it renders, or what it can access, read `docs/PRODUCT.md`, `docs/DESIGN.md`, or `docs/SECURITY.md` respectively.
+
 ## Verification
 
 Before calling a change done or opening a PR, follow `.agents/skills/verify/SKILL.md`. The commands it draws on:
