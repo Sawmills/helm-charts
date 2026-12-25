@@ -37,7 +37,8 @@ Collector Configuration is inline (`otelCollectorConfig`) or remote (`otelConfig
 
 | Check | Where it runs | What it proves |
 | --- | --- | --- |
-| `scripts/verify` | local; CI runs `--ci-contract` | agent docs are intact, and both main charts lint |
+| `scripts/verify --ci-contract` | local, and CI in `verify-contract.yml` | agent docs are intact |
+| `helm lint` | local through `scripts/verify`, and CI in `helm-test.yml` | chart structure is valid |
 | `tests/run-tests.sh` | local and CI | `helm unittest` suites pass for that chart |
 | Mode renders in `helm-test.yml` | CI | HAProxy, KEDA, DaemonSet, and Load Balancer modes render |
 | `tests/test_compatibility*.py` | local and CI | Compatibility Charts match their archives |
