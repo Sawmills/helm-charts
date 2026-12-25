@@ -24,7 +24,7 @@ fail() {
 }
 
 ci_contract() {
-	local lines found keys
+	local lines found keys doc
 	# A slash command: "/word" standing alone, unlike a path such as /etc/haproxy.
 	local slash='(^|[[:space:]`(])/[a-z][a-z0-9:-]*($|[^[:alnum:]/_.:-]|[.:]($|[[:space:]]))'
 
@@ -34,6 +34,10 @@ ci_contract() {
 	else
 		fail "AGENTS.md is missing"
 	fi
+
+	for doc in docs/PRODUCT.md docs/DESIGN.md docs/SECURITY.md; do
+		grep -q '[^[:space:]]' "${doc}" 2>/dev/null || fail "${doc} is missing or empty"
+	done
 
 	found=$(find . \( -name .git -o -name .worktrees \) -prune -o \
 		\( -name CLAUDE.md -o -path '*/.claude/skills' -o -path '*/.codex/skills' \) -print)
