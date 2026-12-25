@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Repository verification entry point. Runs offline; never contacts a cluster.
+set -euo pipefail
+
+ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+cd -- "${ROOT}"
+
+SKILL=.agents/skills/verify/SKILL.md
+failures=0
+
+usage() {
+	cat <<'EOF'
+Usage: scripts/verify [--fast | --ci-contract | --help]
+
+  --fast         contract checks, plus helm lint when helm is installed (default)
+  --ci-contract  static checks of the agent docs only
+  --help         show this help
+EOF
+}
+
+fail() {
+	echo "FAIL: $*" >&2
+	failures=$((failures + 1))
+}
+
+ci_contract() {
+	local lines found keys
+	# A slash command: "/word" standing alone, unlike a path such as /etc/haproxy.
+	local slash='(^|[[:space:]`(])/[a-z][a-z0-9:-]*($|[^[:alnum:]/_.:-]|[.:]($|[[:space:]]))'
+
+	if [[ -f AGENTS.md ]]; then
+		lines=$(wc -l <AGENTS.md)
+		((lines < 100)) || fail "AGENTS.md has $((lines)) lines; keep it under 100"
+	else
+		fail "AGENTS.md is missing"
+	fi
+
+	found=$(find . \( -name .git -o -name .worktrees \) -prune -o \
+		\( -name CLAUDE.md -o -path '*/.claude/skills' -o -path '*/.codex/skills' \) -print)
+	[[ -z ${found} ]] || fail "agent-specific copies; use AGENTS.md and .agents/skills: ${found}"
+
+	if [[ -f ${SKILL} ]]; then
+		keys=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
+			NR > 1 { sub(/:.*/, ""); print }' "${SKILL}" | sort | tr '\n' ' ')
+		[[ ${keys} == "description name " ]] ||
+			fail "${SKILL} frontmatter must be exactly name, description; got: ${keys:-none}"
+	else
+		fail "${SKILL} is missing"
+	fi
+
+	found=$(grep -nE "${slash}" AGENTS.md "${SKILL}" 2>/dev/null || true)
+	[[ -z ${found} ]] || fail "agent-specific slash command: ${found}"
+
+	((failures == 0)) || exit 1
+	echo "PASS: agent contract"
+}
+
+fast() {
+	ci_contract
+	if ! command -v helm >/dev/null 2>&1; then
+		echo "SKIP: helm is not installed, so the charts were not linted" >&2
+		return
+	fi
+	helm lint helm-charts/sawmills-collector
+	helm lint helm-charts/sawmills-remote-operator --set apiKeyExistingSecret=render-test-existing
+	echo "PASS: helm lint"
+}
+
+case "${*:---fast}" in
+--fast) fast ;;
+--ci-contract) ci_contract ;;
+--help) usage ;;
+*)
+	echo "unknown option: $*" >&2
+	usage >&2
+	exit 2
+	;;
+esac
