@@ -100,11 +100,102 @@ tests:
       haproxy.mapping.http_4318.from: 4318
       haproxy.mapping.http_4318.to.port: 4318
       haproxy.mapping.http_4318.to.protocol: TCP
-      haproxy.image: public.ecr.aws/docker/library/haproxy:3.1.15
+      haproxy.image: fixture.invalid/haproxy:legacy
     asserts:
       - equal:
           path: spec.template.spec.containers[0].name
           value: haproxy
       - equal:
           path: spec.template.spec.containers[0].image
-          value: public.ecr.aws/docker/library/haproxy:3.1.15
+          value: fixture.invalid/haproxy:legacy
+
+  - it: should render the patched haproxy image by default for the worker
+    template: deployment.yaml
+    values:
+      - ../values.yaml
+    set:
+      haproxy.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: haproxy
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: public.ecr.aws/docker/library/haproxy:3.2.27
+
+  - it: should render the patched haproxy image when reused values leave the tag unset for the worker
+    template: deployment.yaml
+    values:
+      - ../values.yaml
+    set:
+      haproxy.enabled: true
+      haproxy.image.tag: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: haproxy
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: public.ecr.aws/docker/library/haproxy:3.2.27
+
+  - it: should render the patched haproxy image when the tag is empty for the worker
+    template: deployment.yaml
+    values:
+      - ../values.yaml
+    set:
+      haproxy.enabled: true
+      haproxy.image.tag: ""
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: haproxy
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: public.ecr.aws/docker/library/haproxy:3.2.27
+
+  - it: should render the patched haproxy image by default for the load balancer
+    template: load-balancer.yaml
+    values:
+      - ../values.yaml
+    set:
+      haproxy.enabled: true
+      loadBalancer.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: haproxy
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: public.ecr.aws/docker/library/haproxy:3.2.27
+
+  - it: should render the patched haproxy image when reused values leave the tag unset for the load balancer
+    template: load-balancer.yaml
+    values:
+      - ../values.yaml
+    set:
+      haproxy.enabled: true
+      loadBalancer.enabled: true
+      haproxy.image.tag: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: haproxy
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: public.ecr.aws/docker/library/haproxy:3.2.27
+
+  - it: should render the patched haproxy image when the tag is empty for the load balancer
+    template: load-balancer.yaml
+    values:
+      - ../values.yaml
+    set:
+      haproxy.enabled: true
+      loadBalancer.enabled: true
+      haproxy.image.tag: ""
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: haproxy
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: public.ecr.aws/docker/library/haproxy:3.2.27

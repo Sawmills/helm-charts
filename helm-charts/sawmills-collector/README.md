@@ -403,7 +403,7 @@ haproxy:
   enabled: true
   image:
     repository: public.ecr.aws/docker/library/haproxy
-    tag: "3.1"
+    tag: "3.2.27"
     digest: ""
   securityContext:
     runAsNonRoot: true
@@ -499,7 +499,7 @@ When sibling fallback is enabled and `fallback_endpoint` is configured, the exte
 
 Enable TLS termination for specific HAProxy port mappings. When TLS is enabled on any port, the service switches to LoadBalancer type with AWS internal annotations.
 
-> **Note:** TLS termination uses HAProxy's `crt-store` directive, which requires **HAProxy 3.0 or newer**. The chart defaults to HAProxy 3.1, but if you override `haproxy.image` to an earlier version, TLS configuration will fail to parse.
+> **Note:** TLS termination uses HAProxy's `crt-store` directive, which requires **HAProxy 3.0 or newer**. The chart defaults to HAProxy 3.2, but if you override `haproxy.image` to an earlier version, TLS configuration will fail to parse.
 
 **Prerequisites:**
 

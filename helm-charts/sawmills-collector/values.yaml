@@ -719,10 +719,10 @@ haproxy:
   enabled: false
   # HAProxy image used for the optional load-balancing sidecar.
   # Legacy full image strings are still accepted, e.g.
-  # image: public.ecr.aws/docker/library/haproxy:3.1.15
+  # image: public.ecr.aws/docker/library/haproxy:3.2.27
   image:
     repository: public.ecr.aws/docker/library/haproxy
-    tag: 3.1.15
+    tag: 3.2.27
     # Optional image digest. When set, the chart renders repository@digest and ignores tag.
     digest: ""
   securityContext:
