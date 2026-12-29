@@ -93,7 +93,7 @@ the structured haproxy.image.repository/tag/digest format.
 {{- if $image.digest -}}
 {{- printf "%s@%s" $repository $image.digest -}}
 {{- else -}}
-{{- printf "%s:%s" $repository (default "3.1.15" $image.tag) -}}
+{{- printf "%s:%s" $repository (default "3.2.31" $image.tag) -}}
 {{- end -}}
 {{- else -}}
 {{- $image -}}
