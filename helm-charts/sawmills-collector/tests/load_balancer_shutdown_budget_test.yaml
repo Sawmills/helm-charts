@@ -222,3 +222,130 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: 'shutdown budget.*terminationGracePeriodSeconds'
+
+  - it: computes a six-minute grace for one loadbalancing/logs memory queue
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing/logs.central_queue.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 360
+
+  - it: computes a six-minute grace for one load_balancing memory queue
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.central_queue.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 360
+
+  - it: computes a six-minute grace for one load_balancing/logs memory queue
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.central_queue.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 360
+
+  - it: computes an eleven-minute grace for two load_balancing memory queues
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.central_queue.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/metrics.central_queue.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 660
+
+  - it: sums central queues across mixed exporter spellings
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing/logs.central_queue.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.central_queue.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 660
+
+  - it: rejects a sixty-second grace for a loadbalancing/logs memory queue
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.terminationGracePeriodSeconds: 60
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing/logs.central_queue.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'shutdown budget 360000ms exceeds.*terminationGracePeriodSeconds'
+
+  - it: rejects a sixty-second grace for a load_balancing memory queue
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.terminationGracePeriodSeconds: 60
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.central_queue.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'shutdown budget 360000ms exceeds.*terminationGracePeriodSeconds'
+
+  - it: rejects a sixty-second grace for a load_balancing/logs memory queue
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.terminationGracePeriodSeconds: 60
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.central_queue.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'shutdown budget 360000ms exceeds.*terminationGracePeriodSeconds'
+
+  - it: does not let a declared budget understate load_balancing drain time
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.shutdownBudget.centralQueueDrain: 1s
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.central_queue.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'centralQueueDrain must cover the sum'
+
+  - it: requires a declared budget for external configuration beside inline loadbalancing/logs
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelConfig.s3path: s3://synthetic/config.yaml
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing/logs.central_queue.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'requires.*centralQueueDrain.*external/S3'
+
+  - it: requires a declared budget for external configuration beside inline load_balancing/logs
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelConfig.s3path: s3://synthetic/config.yaml
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.central_queue.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'requires.*centralQueueDrain.*external/S3'
+
+  - it: ignores exporter types that only resemble a load-balancing exporter
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.shutdownBudget.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo.central_queue.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo/logs.central_queue.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing_extra.central_queue.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra.central_queue.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra/logs.central_queue.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.otlp/load_balancing.central_queue.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 60

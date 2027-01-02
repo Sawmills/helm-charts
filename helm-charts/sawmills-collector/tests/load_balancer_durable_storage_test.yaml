@@ -91,3 +91,133 @@ tests:
       - matchRegex:
           path: data["telemetry-config.yaml"]
           pattern: '(?ms)filter/lb_remote_write:.*storage_failures.*durable_pending_items.*durable_pending_bytes.*durable_oldest_enqueued_time.*durable_terminal_rejected_items.*durable_deferred_items'
+
+  - it: rejects loadbalancing queue storage while chart storage is disabled
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.storage.enabled: false
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing.sending_queue.storage: file_storage/otc
+    asserts:
+      - failedTemplate:
+          errorMessage: 'loadBalancer.storage.enabled must be true when exporters.loadbalancing.sending_queue.storage is set'
+
+  - it: rejects loadbalancing/logs queue storage while chart storage is disabled
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.storage.enabled: false
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing/logs.sending_queue.storage: file_storage/otc
+    asserts:
+      - failedTemplate:
+          errorMessage: 'loadBalancer.storage.enabled must be true when exporters.loadbalancing/logs.sending_queue.storage is set'
+
+  - it: rejects load_balancing queue storage while chart storage is disabled
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.storage.enabled: false
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.sending_queue.storage: file_storage/otc
+    asserts:
+      - failedTemplate:
+          errorMessage: 'loadBalancer.storage.enabled must be true when exporters.load_balancing.sending_queue.storage is set'
+
+  - it: rejects load_balancing/logs queue storage while chart storage is disabled
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.storage.enabled: false
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.sending_queue.storage: file_storage/otc
+    asserts:
+      - failedTemplate:
+          errorMessage: 'loadBalancer.storage.enabled must be true when exporters.load_balancing/logs.sending_queue.storage is set'
+
+  - it: rejects loadbalancing in-memory compression with codec none
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing.sending_queue.payload_compression: none
+    asserts:
+      - failedTemplate:
+          errorMessage: 'exporters.loadbalancing.sending_queue.compress_in_memory requires sending_queue.payload_compression to be snappy or zstd'
+
+  - it: rejects loadbalancing/logs in-memory compression with codec none
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing/logs.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing/logs.sending_queue.payload_compression: none
+    asserts:
+      - failedTemplate:
+          errorMessage: 'exporters.loadbalancing/logs.sending_queue.compress_in_memory requires sending_queue.payload_compression to be snappy or zstd'
+
+  - it: rejects load_balancing in-memory compression with codec none
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.sending_queue.payload_compression: none
+    asserts:
+      - failedTemplate:
+          errorMessage: 'exporters.load_balancing.sending_queue.compress_in_memory requires sending_queue.payload_compression to be snappy or zstd'
+
+  - it: rejects load_balancing/logs in-memory compression with codec none
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.sending_queue.payload_compression: none
+    asserts:
+      - failedTemplate:
+          errorMessage: 'exporters.load_balancing/logs.sending_queue.compress_in_memory requires sending_queue.payload_compression to be snappy or zstd'
+
+  - it: rejects load_balancing in-memory compression with a disabled sending queue
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.sending_queue.enabled: false
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing.sending_queue.payload_compression: zstd
+    asserts:
+      - failedTemplate:
+          errorMessage: 'exporters.load_balancing.sending_queue.compress_in_memory requires sending_queue.enabled=true'
+
+  - it: accepts valid load_balancing durable and compressed queues
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.storage.enabled: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/logs.sending_queue.storage: file_storage/otc
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/metrics.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing/metrics.sending_queue.payload_compression: zstd
+    asserts:
+      - isKind:
+          of: StatefulSet
+
+  - it: leaves queues of merely similar exporter types unvalidated
+    template: templates/load-balancer.yaml
+    set:
+      loadBalancer.enabled: true
+      loadBalancer.storage.enabled: false
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo.sending_queue.storage: file_storage/otc
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo.sending_queue.payload_compression: none
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo/logs.sending_queue.storage: file_storage/otc
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo/logs.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancingfoo/logs.sending_queue.payload_compression: none
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing_extra.sending_queue.storage: file_storage/otc
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing_extra.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.loadbalancing_extra.sending_queue.payload_compression: none
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra.sending_queue.storage: file_storage/otc
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra.sending_queue.payload_compression: none
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra/logs.sending_queue.storage: file_storage/otc
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra/logs.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.load_balancing_extra/logs.sending_queue.payload_compression: none
+      loadBalancer.otelCollectorConfig.exporters.otlp/load_balancing.sending_queue.storage: file_storage/otc
+      loadBalancer.otelCollectorConfig.exporters.otlp/load_balancing.sending_queue.compress_in_memory: true
+      loadBalancer.otelCollectorConfig.exporters.otlp/load_balancing.sending_queue.payload_compression: none
+    asserts:
+      - isKind:
+          of: Deployment

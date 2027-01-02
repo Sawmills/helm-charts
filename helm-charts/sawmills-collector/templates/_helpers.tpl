@@ -1143,6 +1143,15 @@ false
 {{- end -}}
 
 {{/*
+Report whether an exporter ID has the load-balancing type, in its legacy
+(loadbalancing) or canonical (load_balancing) spelling, with an optional /name.
+Returns "true" or "false" as a string.
+*/}}
+{{- define "sawmills-collector.isLoadBalancingExporter" -}}
+{{- regexMatch "^(loadbalancing|load_balancing)(/.*)?$" . -}}
+{{- end -}}
+
+{{/*
 Validate load balancer queue compression settings for direct otelCollectorConfig mode.
 Fail fast for known invalid combinations.
 */}}
@@ -1152,7 +1161,7 @@ Fail fast for known invalid combinations.
 {{- $cfg := default dict .Values.loadBalancer.otelCollectorConfig -}}
 {{- $exporters := default dict (get $cfg "exporters") -}}
 {{- range $name, $exporter := $exporters -}}
-  {{- if and (hasPrefix "loadbalancing" $name) (kindIs "map" $exporter) -}}
+  {{- if and (eq (include "sawmills-collector.isLoadBalancingExporter" $name) "true") (kindIs "map" $exporter) -}}
     {{- $sendingQueue := default dict (get $exporter "sending_queue") -}}
     {{- if kindIs "map" $sendingQueue -}}
       {{- $storage := get $sendingQueue "storage" -}}
@@ -1164,7 +1173,7 @@ Fail fast for known invalid combinations.
       {{- if $compressInMemory -}}
         {{- /* sending_queue.enabled defaults to true when omitted */ -}}
         {{- $enabled := get $sendingQueue "enabled" -}}
-        {{- if and (ne $enabled nil) (not (or (eq $enabled true) (eq (toString $enabled) "true"))) -}}
+        {{- if and (hasKey $sendingQueue "enabled") (ne $enabled nil) (ne (toString $enabled) "true") -}}
           {{- fail (printf "exporters.%s.sending_queue.compress_in_memory requires sending_queue.enabled=true" $name) -}}
         {{- end -}}
 

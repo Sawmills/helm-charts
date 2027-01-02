@@ -10,7 +10,7 @@
 {{- if not $remote -}}
 {{- $config := $root.Values.loadBalancer.otelCollectorConfig | default dict -}}
 {{- range $name, $exporter := ($config.exporters | default dict) -}}
-  {{- if and (hasPrefix "loadbalancing" $name) (kindIs "map" $exporter) -}}
+  {{- if and (eq (include "sawmills-collector.isLoadBalancingExporter" $name) "true") (kindIs "map" $exporter) -}}
     {{- $queue := $exporter.central_queue | default dict -}}
     {{- if $queue.enabled -}}
       {{- $timeoutMs := include "sawmills-collector.shutdownDurationMilliseconds" (default "5m" $queue.shutdown_timeout) | int64 -}}
