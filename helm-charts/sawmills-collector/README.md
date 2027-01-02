@@ -317,7 +317,7 @@ keda:
       loadBalancerMetadata:
         scalerAddress: '{{ include "sawmills-collector.kedaScalerSvcFQDN" . }}:{{ .Values.kedaScaler.service.kedaExternalScalerPort }}'
         # targetValue is queued LB batches per desired collector pod.
-        query: sum(otelcol_exporter_queue_size{exporter=~"loadbalancing/collector-loadbalancer.*"})
+        query: sum(otelcol_exporter_queue_size{exporter=~"(loadbalancing|load_balancing)(/.*)?"})
         targetValue: "300"
 ```
 
@@ -392,7 +392,7 @@ kedaScaler:
   enabled: true
 ```
 
-Use `sum(otelcol_loadbalancer_central_queue_compressed_bytes)` with target `10485760` for byte-sized central queue scaling. The legacy item-sized fallback is `sum(otelcol_exporter_queue_size{exporter=~"loadbalancing/collector-loadbalancer.*"})` with target `300`. Custom metrics must be forwarded through collector telemetry and allowed by `kedaScaler.telemetryConfig`.
+Use `sum(otelcol_loadbalancer_central_queue_compressed_bytes)` with target `10485760` for byte-sized central queue scaling. The legacy item-sized fallback is `sum(otelcol_exporter_queue_size{exporter=~"(loadbalancing|load_balancing)(/.*)?"})` with target `300`; it matches both the legacy `loadbalancing` and the canonical `load_balancing` exporter type. Releases that set their own query, or upgrade with `--reuse-values`, keep their stored query and must update it themselves. Custom metrics must be forwarded through collector telemetry and allowed by `kedaScaler.telemetryConfig`.
 
 ### HAProxy Load Balancing
 

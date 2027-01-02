@@ -66,7 +66,7 @@ tests:
           value: AverageValue
       - equal:
           path: spec.triggers[0].metadata.query
-          value: sum(otelcol_exporter_queue_size{exporter=~"loadbalancing/collector-loadbalancer.*"})
+          value: sum(otelcol_exporter_queue_size{exporter=~"(loadbalancing|load_balancing)(/.*)?"})
       - equal:
           path: spec.triggers[0].metadata.targetValue
           value: "300"

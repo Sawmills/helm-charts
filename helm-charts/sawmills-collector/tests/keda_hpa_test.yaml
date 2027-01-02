@@ -34,7 +34,7 @@ tests:
           value: AverageValue
       - equal:
           path: spec.triggers[0].metadata.query
-          value: sum(otelcol_exporter_queue_size{exporter=~"loadbalancing/collector-loadbalancer.*"})
+          value: sum(otelcol_exporter_queue_size{exporter=~"(loadbalancing|load_balancing)(/.*)?"})
       - equal:
           path: spec.triggers[0].metadata.targetValue
           value: "300"
@@ -86,6 +86,74 @@ tests:
       - equal:
           path: spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[1].periodSeconds
           value: 60
+
+  - it: matches exactly the two load-balancing exporter types in the default LB queue query
+    set:
+      loadBalancer.enabled: true
+      keda.enabled: true
+      keda.scaling.external.enabled: true
+      # scalerAddress is the one trigger field rendered with tpl, so it can run
+      # the default query's own matcher, anchored the way PromQL anchors =~.
+      keda.scaling.external.loadBalancerMetadata.scalerAddress: >-
+        {{- $query := .Values.keda.scaling.external.loadBalancerMetadata.query -}}
+        {{- $matcher := regexReplaceAll "^.*exporter=~\"([^\"]*)\".*$" $query "^(?:${1})$" -}}
+        missed:
+        {{- range list
+          "loadbalancing"
+          "load_balancing"
+          "loadbalancing/logs"
+          "load_balancing/logs"
+          "loadbalancing/collector-loadbalancer/otlp/1111/logs"
+          "load_balancing/collector-loadbalancer/otlp/1111/logs"
+        -}}
+        {{- if not (regexMatch $matcher .) }}[{{ . }}]{{ end -}}
+        {{- end }}
+        wrongly matched:
+        {{- range list
+          "loadbalancingfoo"
+          "loadbalancingfoo/logs"
+          "loadbalancing_extra/logs"
+          "load_balancing_extra"
+          "load_balancing_extra/logs"
+          "otlp/load_balancing"
+          "otlp/loadbalancing/logs"
+        -}}
+        {{- if regexMatch $matcher . }}[{{ . }}]{{ end -}}
+        {{- end -}}
+    asserts:
+      - equal:
+          path: spec.triggers[0].metadata.scalerAddress
+          value: "missed: wrongly matched:"
+
+  - it: URL-encodes the default LB queue query for the metrics-api trigger
+    release:
+      name: sawmills-collector
+      namespace: sample-namespace
+    set:
+      loadBalancer.enabled: true
+      kedaScaler.enabled: true
+      keda.enabled: true
+      keda.scaling.external.enabled: true
+      keda.scaling.external.loadBalancerTriggerType: metrics-api
+    asserts:
+      - equal:
+          path: spec.triggers[0].metadata.url
+          value: http://sawmills-collector-keda-otel-scaler.sample-namespace.svc.cluster.local:19465/query?query=sum%28otelcol_exporter_queue_size%7Bexporter%3D~%22%28loadbalancing%7Cload_balancing%29%28%2F.%2A%29%3F%22%7D%29
+
+  - it: keeps a custom LB queue query unchanged
+    set:
+      loadBalancer.enabled: true
+      keda.enabled: true
+      keda.scaling.external.enabled: true
+      keda.scaling.external.loadBalancerMetadata.query: sum(otelcol_exporter_queue_size{exporter=~"loadbalancing/collector-loadbalancer.*"})
+      keda.scaling.external.loadBalancerMetadata.targetValue: "42"
+    asserts:
+      - equal:
+          path: spec.triggers[0].metadata.query
+          value: sum(otelcol_exporter_queue_size{exporter=~"loadbalancing/collector-loadbalancer.*"})
+      - equal:
+          path: spec.triggers[0].metadata.targetValue
+          value: "42"
 
   - it: renders LB metrics-api queue scaler with AverageValue
     release:

@@ -495,10 +495,11 @@ keda:
         targetValue: "5000"
       loadBalancerMetadata:
         scalerAddress: '{{ include "sawmills-collector.kedaScalerSvcFQDN" . }}:{{ .Values.kedaScaler.service.kedaExternalScalerPort }}'
-        # Total queued LB batches. With loadBalancerMetricType AverageValue,
+        # Total queued LB batches, for the exporter type's legacy (loadbalancing)
+        # and canonical (load_balancing) spellings. With loadBalancerMetricType AverageValue,
         # targetValue is queued batches per desired collector pod.
         # Tune as: per-pod LB batch drain rate * acceptable queue wait seconds.
-        query: sum(otelcol_exporter_queue_size{exporter=~"loadbalancing/collector-loadbalancer.*"})
+        query: sum(otelcol_exporter_queue_size{exporter=~"(loadbalancing|load_balancing)(/.*)?"})
         targetValue: "300"
     cpu:
       enabled: true
